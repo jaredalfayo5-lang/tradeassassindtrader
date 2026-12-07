@@ -79,12 +79,26 @@
             }
         </style>
         <script type="text/javascript">
-            if (self === top) {
-                var antiClickjack = document.getElementById('antiClickjack');
-                antiClickjack.parentNode.removeChild(antiClickjack);
-            } else {
-                top.location = self.location;
-            }
+            (function () {
+                var trustedParentOrigin = 'https://trade-assassinpro.vercel.app';
+                var isTopLevel = self === top;
+                var isTrustedTradeAssassinEmbed = false;
+                try {
+                    isTrustedTradeAssassinEmbed = !!document.referrer &&
+                        new URL(document.referrer).origin === trustedParentOrigin;
+                } catch (error) {
+                    isTrustedTradeAssassinEmbed = false;
+                }
+
+                if (isTopLevel || isTrustedTradeAssassinEmbed) {
+                    var antiClickjack = document.getElementById('antiClickjack');
+                    if (antiClickjack && antiClickjack.parentNode) {
+                        antiClickjack.parentNode.removeChild(antiClickjack);
+                    }
+                } else {
+                    top.location = self.location;
+                }
+            })();
         </script>
         <!-- End Anti-Clickjack -->
 
