@@ -464,7 +464,7 @@ export default class ClientStore extends BaseStore {
         this.removeVisibilityListener();
 
         this.tab_visibility_handler = () => {
-            if (document.visibilityState === 'visible' && !getStoredToken() && this.is_logged_in) {
+            if (document.visibilityState === 'visible' && !this.is_external_session && !getStoredToken() && this.is_logged_in) {
                 // Token expired while tab was hidden — redirect to fresh OAuth login
                 generateOAuthURL().then(url => window.location.replace(url));
             }
@@ -569,6 +569,14 @@ export default class ClientStore extends BaseStore {
     }
 
     async logout() {
+        if (this.is_external_session) {
+            const parent_origin = process.env.TRADE_ASSASSIN_ORIGIN || '';
+            if (parent_origin && window.parent !== window) {
+                window.parent.postMessage({ channel: 'TRADE_ASSASSIN_MANUAL_TRADER', version: 1, type: 'LOGOUT_REQUESTED' }, parent_origin);
+            }
+            return { logout: 0 };
+        }
+
         const response = await requestRestLogout();
 
         if (response?.logout === 1) {
