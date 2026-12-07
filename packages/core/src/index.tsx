@@ -42,7 +42,14 @@ const requestTradeAssassinSession = () => {
             if (event.origin !== parent_origin || event.source !== window.parent) return;
             const message = event.data;
             if (message?.channel !== TRADE_ASSASSIN_CHANNEL || message.version !== TRADE_ASSASSIN_VERSION) return;
-            if (message.type !== 'AUTH_SESSION' || message.nonce !== nonce) return;
+            if (message.nonce !== nonce) return;
+            if (message.type === 'SESSION_ERROR') {
+                window.clearTimeout(timeout);
+                window.removeEventListener('message', onMessage);
+                reject(new Error(String(message.message || 'Trade Assassin session could not be created.')));
+                return;
+            }
+            if (message.type !== 'AUTH_SESSION') return;
 
             const account_id = String(message.accountId || '');
             let ws_url;
