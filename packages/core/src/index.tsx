@@ -105,7 +105,11 @@ const initApp = async () => {
         console.error('[Trade Assassin bridge] Initialization failed:', error);
         const wrapper = document.getElementById('derivatives_trader');
         if (wrapper) {
-            wrapper.innerHTML = '<div style="padding:24px;font:14px sans-serif">Trade Assassin could not establish the selected Deriv session. Return to Trade Assassin and reconnect your account.</div>';
+            const error_message = document.createElement('p');
+            error_message.style.padding = '24px';
+            error_message.textContent =
+                'Trade Assassin could not establish the selected Deriv session. Return to Trade Assassin and reconnect your account.';
+            wrapper.replaceChildren(error_message);
         }
     }
 };
