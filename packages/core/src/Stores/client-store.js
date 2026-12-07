@@ -337,7 +337,9 @@ export default class ClientStore extends BaseStore {
             const account_type = String(external_session.account_type || '').toLowerCase();
             sessionStorage.setItem('active_loginid', account_id);
             localStorage.setItem('active_loginid', account_id);
-            localStorage.setItem('account_type', account_type.includes('demo') || account_id.startsWith('VRTC') || account_id.startsWith('VR') || account_id.startsWith('DEM') ? 'demo' : 'real');
+            const is_demo_account = account_type.includes('demo') ||
+                account_id.startsWith('VRTC') || account_id.startsWith('VR') || account_id.startsWith('DEM');
+            localStorage.setItem('account_type', is_demo_account ? 'demo' : 'real');
             BinarySocket.setWSUrl(external_session.ws_url);
             BinarySocket.closeAndOpenNewConnection();
             try {
@@ -464,7 +466,12 @@ export default class ClientStore extends BaseStore {
         this.removeVisibilityListener();
 
         this.tab_visibility_handler = () => {
-            if (document.visibilityState === 'visible' && !this.is_external_session && !getStoredToken() && this.is_logged_in) {
+            if (
+                document.visibilityState === 'visible' &&
+                !this.is_external_session &&
+                !getStoredToken() &&
+                this.is_logged_in
+            ) {
                 // Token expired while tab was hidden — redirect to fresh OAuth login
                 generateOAuthURL().then(url => window.location.replace(url));
             }
@@ -572,7 +579,10 @@ export default class ClientStore extends BaseStore {
         if (this.is_external_session) {
             const parent_origin = process.env.TRADE_ASSASSIN_ORIGIN || '';
             if (parent_origin && window.parent !== window) {
-                window.parent.postMessage({ channel: 'TRADE_ASSASSIN_MANUAL_TRADER', version: 1, type: 'LOGOUT_REQUESTED' }, parent_origin);
+                window.parent.postMessage(
+                    { channel: 'TRADE_ASSASSIN_MANUAL_TRADER', version: 1, type: 'LOGOUT_REQUESTED' },
+                    parent_origin
+                );
             }
             return { logout: 0 };
         }
@@ -610,7 +620,10 @@ export default class ClientStore extends BaseStore {
         if (this.is_external_session) {
             const parent_origin = process.env.TRADE_ASSASSIN_ORIGIN || '';
             if (parent_origin && window.parent !== window) {
-                window.parent.postMessage({ channel: 'TRADE_ASSASSIN_MANUAL_TRADER', version: 1, type: 'ACCOUNT_SWITCH_BLOCKED' }, parent_origin);
+                window.parent.postMessage(
+                    { channel: 'TRADE_ASSASSIN_MANUAL_TRADER', version: 1, type: 'ACCOUNT_SWITCH_BLOCKED' },
+                    parent_origin
+                );
             }
             return;
         }
