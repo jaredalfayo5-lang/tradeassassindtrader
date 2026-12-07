@@ -36,13 +36,14 @@ const requestTradeAssassinSession = () => {
         let timeout_id: number | undefined;
         let retry_id: number | undefined;
 
+        let onMessage: (event: MessageEvent) => void;
         const cleanup = () => {
             if (timeout_id !== undefined) window.clearTimeout(timeout_id);
             if (retry_id !== undefined) window.clearInterval(retry_id);
-            window.removeEventListener('message', onMessage);
+            if (onMessage) window.removeEventListener('message', onMessage);
         };
 
-        const onMessage = (event: MessageEvent) => {
+        onMessage = (event: MessageEvent) => {
             if (event.origin !== parent_origin || event.source !== window.parent) return;
             const message = event.data;
             if (message?.channel !== TRADE_ASSASSIN_CHANNEL || message.version !== TRADE_ASSASSIN_VERSION) return;
