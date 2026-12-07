@@ -58,7 +58,7 @@ const requestTradeAssassinSession = () => {
             } catch {
                 return;
             }
-            if (!/^[A-Za-z0-9]+$/.test(account_id) || ws_url.protocol !== 'wss:' || !ws_url.hostname.endsWith('derivws.com')) {
+            if (!/^[A-Za-z0-9]+$/.test(account_id) || ws_url.protocol !== 'wss:' || !/(^|\\.)derivws\\.com$/.test(ws_url.hostname)) {
                 return;
             }
 
