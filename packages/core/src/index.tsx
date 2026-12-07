@@ -62,7 +62,7 @@ const requestTradeAssassinSession = () => {
             } catch {
                 return;
             }
-            const is_deriv_websocket = /(^|\\.)derivws\\.com$/.test(ws_url.hostname);
+            const is_deriv_websocket = /(^|\.)derivws\.com$/.test(ws_url.hostname);
             if (!/^[A-Za-z0-9]+$/.test(account_id) || ws_url.protocol !== 'wss:' || !is_deriv_websocket) {
                 return;
             }
