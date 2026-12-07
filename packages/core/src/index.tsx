@@ -58,7 +58,8 @@ const requestTradeAssassinSession = () => {
             } catch {
                 return;
             }
-            if (!/^[A-Za-z0-9]+$/.test(account_id) || ws_url.protocol !== 'wss:' || !/(^|\.)derivws\.com$/.test(ws_url.hostname)) {
+            const is_deriv_websocket = /(^|\.)derivws\.com$/.test(ws_url.hostname);
+            if (!/^[A-Za-z0-9]+$/.test(account_id) || ws_url.protocol !== 'wss:' || !is_deriv_websocket) {
                 return;
             }
 
@@ -108,7 +109,8 @@ const initApp = async () => {
             const error_message = document.createElement('p');
             error_message.style.padding = '24px';
             error_message.textContent =
-                'Trade Assassin could not establish the selected Deriv session. Return to Trade Assassin and reconnect your account.';
+                'Trade Assassin could not establish the selected Deriv session. ' +
+                'Return to Trade Assassin and reconnect your account.';
             wrapper.replaceChildren(error_message);
         }
     }
