@@ -33,28 +33,33 @@ const requestTradeAssassinSession = () => {
         }
 
         const nonce = crypto.randomUUID();
-        const timeout = window.setTimeout(() => {
-            window.removeEventListener('message', onMessage);
-            reject(new Error('Trade Assassin session handshake timed out.'));
-        }, 30000);
+        let timeout_id: number | undefined;
+        let retry_id: number | undefined;
 
-        const onMessage = event => {
+        let onMessage: (event: MessageEvent) => void;
+        const cleanup = () => {
+            if (timeout_id !== undefined) window.clearTimeout(timeout_id);
+            if (retry_id !== undefined) window.clearInterval(retry_id);
+            if (onMessage) window.removeEventListener('message', onMessage);
+        };
+
+        onMessage = (event: MessageEvent) => {
             if (event.origin !== parent_origin || event.source !== window.parent) return;
             const message = event.data;
             if (message?.channel !== TRADE_ASSASSIN_CHANNEL || message.version !== TRADE_ASSASSIN_VERSION) return;
             if (message.nonce !== nonce) return;
+
             if (message.type === 'SESSION_ERROR') {
-                window.clearTimeout(timeout);
-                window.removeEventListener('message', onMessage);
+                cleanup();
                 reject(new Error(String(message.message || 'Trade Assassin session could not be created.')));
                 return;
             }
             if (message.type !== 'AUTH_SESSION') return;
 
             const account_id = String(message.accountId || '');
-            let ws_url;
+            let ws_url: URL;
             try {
-                ws_url = new URL(message.url);
+                ws_url = new URL(String(message.url || ''));
             } catch {
                 return;
             }
@@ -63,8 +68,7 @@ const requestTradeAssassinSession = () => {
                 return;
             }
 
-            window.clearTimeout(timeout);
-            window.removeEventListener('message', onMessage);
+            cleanup();
             resolve({
                 account_id,
                 account_type: String(message.accountType || ''),
@@ -72,13 +76,26 @@ const requestTradeAssassinSession = () => {
             });
         };
 
+        const sendSessionRequest = () => {
+            window.parent.postMessage({
+                channel: TRADE_ASSASSIN_CHANNEL,
+                version: TRADE_ASSASSIN_VERSION,
+                type: 'REQUEST_SESSION',
+                nonce,
+            }, parent_origin);
+        };
+
         window.addEventListener('message', onMessage);
-        window.parent.postMessage({
-            channel: TRADE_ASSASSIN_CHANNEL,
-            version: TRADE_ASSASSIN_VERSION,
-            type: 'REQUEST_SESSION',
-            nonce,
-        }, parent_origin);
+        timeout_id = window.setTimeout(() => {
+            cleanup();
+            reject(new Error('Trade Assassin session handshake timed out. Return to the main site and reconnect your demo account.'));
+        }, 30000);
+
+        // The iframe may start before the host's React message listener has
+        // mounted. Retry the same nonce until the host answers, preventing a
+        // one-shot postMessage race from leaving DTrader unauthenticated.
+        retry_id = window.setInterval(sendSessionRequest, 800);
+        sendSessionRequest();
     });
 };
 
