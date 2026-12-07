@@ -38,7 +38,7 @@ const setStorageEvents = root_store => {
     });
 };
 
-const initStore = async notification_messages => {
+const initStore = async (notification_messages, external_session = null) => {
     const url_query_string = window.location.search;
     const url_params = new URLSearchParams(url_query_string);
 
@@ -59,7 +59,7 @@ const initStore = async notification_messages => {
     setStorageEvents(root_store);
 
     NetworkMonitor.init(root_store);
-    root_store.client.init();
+    await root_store.client.init(undefined, external_session);
     root_store.common.init();
     root_store.ui.init(notification_messages);
 
