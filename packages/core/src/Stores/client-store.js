@@ -45,6 +45,7 @@ export default class ClientStore extends BaseStore {
     has_logged_out = false;
     should_redirect_user_to_login = false;
     is_new_session = false;
+    is_external_session = false;
 
     currencies_list = {};
     selected_currency = '';
@@ -72,6 +73,8 @@ export default class ClientStore extends BaseStore {
             should_redirect_user_to_login: observable,
             has_cookie_account: observable,
             is_new_session: observable,
+            is_external_session: observable,
+            setExternalSession: action.bound,
 
             balance: computed,
             currency: computed,
@@ -167,7 +170,7 @@ export default class ClientStore extends BaseStore {
         const hasToken = !!getStoredToken();
         const hasCurrentAccountLoginId = !!this.current_account?.loginid;
         const hasLoginId = !!this.loginid;
-        return hasToken && hasCurrentAccountLoginId && hasLoginId;
+        return (this.is_external_session || hasToken) && hasCurrentAccountLoginId && hasLoginId;
     }
 
     get is_virtual() {
@@ -307,7 +310,11 @@ export default class ClientStore extends BaseStore {
         );
     };
 
-    async init(external_id) {
+    setExternalSession(value) {
+        this.is_external_session = Boolean(value);
+    }
+
+    async init(external_id, external_session = null) {
         // Remove any legacy token parameters from URL
         this.removeTokenFromUrl();
 
@@ -323,7 +330,24 @@ export default class ClientStore extends BaseStore {
         const action_param = search_params?.get('action');
         const loginid_param = search_params?.get('loginid');
 
-        if (getStoredToken()) {
+        if (external_session?.ws_url && external_session?.account_id) {
+            this.setIsLoggingIn(true);
+            this.setExternalSession(true);
+            const account_id = String(external_session.account_id);
+            const account_type = String(external_session.account_type || '').toLowerCase();
+            sessionStorage.setItem('active_loginid', account_id);
+            localStorage.setItem('active_loginid', account_id);
+            localStorage.setItem('account_type', account_type.includes('demo') || account_id.startsWith('VRTC') || account_id.startsWith('VR') || account_id.startsWith('DEM') ? 'demo' : 'real');
+            BinarySocket.setWSUrl(external_session.ws_url);
+            BinarySocket.closeAndOpenNewConnection();
+            try {
+                await BinarySocket.wait('balance');
+            } catch (error) {
+                this.setExternalSession(false);
+                this.setIsLoggingIn(false);
+                throw error;
+            }
+        } else if (getStoredToken()) {
             // Set is_logging_in to true while we wait for authorization
             this.setIsLoggingIn(true);
 
@@ -575,6 +599,13 @@ export default class ClientStore extends BaseStore {
      */
     async switchAccount(account_id) {
         if (!account_id || this.loginid === account_id) return;
+        if (this.is_external_session) {
+            const parent_origin = process.env.TRADE_ASSASSIN_ORIGIN || '';
+            if (parent_origin && window.parent !== window) {
+                window.parent.postMessage({ channel: 'TRADE_ASSASSIN_MANUAL_TRADER', version: 1, type: 'ACCOUNT_SWITCH_BLOCKED' }, parent_origin);
+            }
+            return;
+        }
 
         // Track the newly active account for multi-tab sync
         localStorage.setItem('active_loginid', account_id);
