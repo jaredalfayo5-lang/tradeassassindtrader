@@ -2,7 +2,7 @@ import React from 'react';
 import classNames from 'classnames';
 
 import { Button, ButtonToggle, Dropdown, ThemedScrollbars } from '@deriv/components';
-import { clickAndKeyEventHandler, TRADE_TYPES, trackAnalyticsEvent } from '@deriv/shared';
+import { clickAndKeyEventHandler, TRADE_TYPES } from '@deriv/shared';
 import { observer, useStore } from '@deriv/stores';
 import { useTranslations } from '@deriv-com/translations';
 
@@ -147,13 +147,6 @@ const Info = observer(({ handleSelect, item, selected_value, list, info_banner }
                     onChange={e => {
                         const selectedValue = e.target.value;
                         setSelectedContractType(selectedValue);
-
-                        // Track analytics event when user selects trade type from dropdown
-                        const selectedTradeTypeName = contract_types?.find(item => item.value === selectedValue)?.text;
-                        trackAnalyticsEvent('ce_trade_types_form_v2', {
-                            action: 'info_switcher',
-                            trade_type_name: selectedTradeTypeName,
-                        });
                     }}
                 />
             )}
