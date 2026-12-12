@@ -73,13 +73,6 @@ const ContractTypeWidget = observer(
         }, [handleClickOutside]);
 
         React.useEffect(() => {
-            // Only track 'open' event when dialog is opened manually, not via "Learn more"
-            if (typeof is_dialog_open === 'boolean' && is_dialog_open && !is_info_dialog_open) {
-                
-            }
-        }, [is_dialog_open, is_info_dialog_open]);
-
-        React.useEffect(() => {
             if (contract_type) {
                 const contract_type_map = {
                     [TRADE_TYPES.MULTIPLIER]: CONTRACT_STORAGE_VALUES.MULTIPLIERS,
