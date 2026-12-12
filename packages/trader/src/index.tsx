@@ -1,31 +1,27 @@
 import React from 'react';
 
-import { Loading } from '@deriv/components';
-import { getPositionsV2TabIndexFromURL, makeLazyLoader, moduleLoader, routes } from '@deriv/shared';
 import { TCoreStores } from '@deriv/stores/types';
 
 import { TWebSocket } from 'Types';
 
-type Apptypes = {
+// Classic DTrader V1 is deliberately selected here. AppV2 remains available
+// in the source tree, but this integration branch restores the historical
+// chart + trade-ticket workspace requested for MrTradeAssassin.
+const ClassicDTrader = React.lazy(
+    () => import(/* webpackChunkName: "classic-dtrader-v1" */ './App/index')
+);
+
+type AppProps = {
     passthrough: {
         root_store: TCoreStores;
         WS: TWebSocket;
     };
 };
 
-const AppV2Loader = makeLazyLoader(
-    () => moduleLoader(() => import(/* webpackChunkName: "trader-app-v2", webpackPreload: true */ './AppV2/index')),
-    () => (
-        <Loading.DTraderV2
-            initial_app_loading
-            is_contract_details={window.location.pathname.startsWith(routes.contract.replace('/:contract_id', ''))}
-            is_positions={window.location.pathname === routes.trader_positions}
-            is_closed_tab={getPositionsV2TabIndexFromURL() === 1}
-        />
-    )
-)() as React.ComponentType<Apptypes>;
+const App = ({ passthrough }: AppProps) => (
+    <React.Suspense fallback={null}>
+        <ClassicDTrader passthrough={passthrough} />
+    </React.Suspense>
+);
 
-const App = ({ passthrough }: Apptypes) => {
-    return <AppV2Loader passthrough={passthrough} />;
-};
 export default App;
