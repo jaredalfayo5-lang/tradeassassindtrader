@@ -2,6 +2,7 @@ const baseConfigForPackages = require('../../jest.config.base');
 
 module.exports = {
     ...baseConfigForPackages,
+    rootDir: __dirname,
     moduleNameMapper: {
         ...baseConfigForPackages.moduleNameMapper,
         '^App/(.*)$': '<rootDir>/src/App/$1',
