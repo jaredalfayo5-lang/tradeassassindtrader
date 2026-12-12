@@ -33,10 +33,7 @@ const requestTradeAssassinSession = () => {
         }
 
         const nonce = crypto.randomUUID();
-        let timeout_id: number | undefined;
-        let retry_id: number | undefined;
-
-        let onMessage: (event: MessageEvent) => void;
+        let timeout_id: number | undefined, retry_id: number | undefined, onMessage: (event: MessageEvent) => void;
         const cleanup = () => {
             if (timeout_id !== undefined) window.clearTimeout(timeout_id);
             if (retry_id !== undefined) window.clearInterval(retry_id);
