@@ -24,4 +24,4 @@ Vercel project: `trade-assassin-manual-trader`
 - Output: `packages/core/dist`
 - Environment: `TRADE_ASSASSIN_ORIGIN=https://mrtradeassassin.vercel.app`
 
-Do not change the trusted origin without updating the host bridge and the anti-clickjacking allowlist together.
+Do not change the trusted origin without updating the host bridge and the CSP frame-ancestors allowlist together.
