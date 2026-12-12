@@ -75,9 +75,7 @@ const ContractTypeWidget = observer(
         React.useEffect(() => {
             // Only track 'open' event when dialog is opened manually, not via "Learn more"
             if (typeof is_dialog_open === 'boolean' && is_dialog_open && !is_info_dialog_open) {
-                trackAnalyticsEvent('ce_trade_types_form_v2', {
-                    action: 'open',
-                });
+                
             }
         }, [is_dialog_open, is_info_dialog_open]);
 
@@ -114,10 +112,7 @@ const ContractTypeWidget = observer(
 
                 onChange({ target: { name, value: clicked_item.value } });
 
-                trackAnalyticsEvent('ce_trade_types_form_v2', {
-                    action: is_from_info_dialog ? 'info_choose_trade_type' : 'select_trade_type',
-                    trade_type_name: getCategoryName(clicked_item),
-                });
+                
             }
         };
 
@@ -125,10 +120,7 @@ const ContractTypeWidget = observer(
             setInfoDialogVisibility(!is_info_dialog_open);
             setItem(clicked_item);
 
-            trackAnalyticsEvent('ce_trade_types_form_v2', {
-                action: 'info_open',
-                trade_type_name: getCategoryName(clicked_item),
-            });
+            
         };
 
         const onWidgetClick = () => {
