@@ -2,7 +2,7 @@ import React from 'react';
 
 import { InlineMessage, Text } from '@deriv/components';
 import { LegacyChevronRight1pxIcon } from '@deriv/quill-icons';
-import { CONTRACT_STORAGE_VALUES, getSymbolDisplayName, TRADE_TYPES, trackAnalyticsEvent } from '@deriv/shared';
+import { CONTRACT_STORAGE_VALUES, getSymbolDisplayName, TRADE_TYPES } from '@deriv/shared';
 import { observer, useStore } from '@deriv/stores';
 import { Localize, useTranslations } from '@deriv-com/translations';
 import { useTraderStore } from 'Stores/useTraderStores';
@@ -151,10 +151,6 @@ const ContractTypeWidget = observer(
             setDialogVisibility(true);
             setInfoDialogVisibility(true);
             setItem(item || { value });
-            trackAnalyticsEvent('ce_trade_types_form_v2', {
-                action: 'info_open',
-                trade_type_name: getCategoryName(item || { value }),
-            });
             setHideBackButton(true);
         };
 
