@@ -110,9 +110,10 @@ const initApp = async () => {
         if (wrapper) {
             const error_message = document.createElement('p');
             error_message.style.padding = '24px';
+            const detail = error instanceof Error ? error.message : 'Unknown session error.';
             error_message.textContent =
                 'Trade Assassin could not establish the selected Deriv session. ' +
-                'Return to Trade Assassin and reconnect your account.';
+                detail + ' Return to Trade Assassin and reconnect your demo account.';
             wrapper.replaceChildren(error_message);
         }
     }
