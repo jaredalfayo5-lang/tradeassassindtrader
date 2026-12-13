@@ -25,7 +25,7 @@ const isDerivWebSocketUrl = (value: string): string | null => {
         const url = new URL(value);
         if (
             url.protocol !== 'wss:' ||
-            !/(^|\\.)derivws\\.com$/i.test(url.hostname) ||
+            !/(^|\.)derivws\.com$/i.test(url.hostname) ||
             url.username ||
             url.password
         ) {
