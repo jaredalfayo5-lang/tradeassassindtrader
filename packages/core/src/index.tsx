@@ -108,7 +108,11 @@ const initApp = async () => {
     } catch (error) {
         // eslint-disable-next-line no-console
         console.error('[Trade Assassin bridge] Initialization failed:', error);
-        const detail = error instanceof Error ? error.message : 'Unknown session initialization error.';
+        const detail = external_session
+            ? 'DTrader could not authorize the selected demo account. Check the Deriv connection and retry.'
+            : error instanceof Error
+              ? error.message
+              : 'Unknown session initialization error.';
         if (external_session && window.parent !== window) {
             window.parent.postMessage({
                 channel: TRADE_ASSASSIN_CHANNEL,
