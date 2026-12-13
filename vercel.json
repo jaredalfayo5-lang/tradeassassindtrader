@@ -15,7 +15,7 @@
       "headers": [
         {
           "key": "Content-Security-Policy",
-          "value": "frame-ancestors 'self' https://mrtradeassassin.vercel.app"
+          "value": "frame-ancestors 'self' https://mrtradeassassin.vercel.app https://mrtradeassassin-git-feature-b669f0-jaredalfayo5-langs-projects.vercel.app"
         }
       ]
     }
