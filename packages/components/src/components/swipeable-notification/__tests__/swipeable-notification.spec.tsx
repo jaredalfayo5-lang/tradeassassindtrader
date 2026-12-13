@@ -16,6 +16,10 @@ jest.mock('react-swipeable', () => ({
 describe('SwipeableNotification', () => {
     const content = 'Notification content';
 
+    afterEach(() => {
+        jest.restoreAllMocks();
+    });
+
     const renderwithRouter = (props: React.ComponentProps<typeof SwipeableNotification> = {}) => {
         render(
             <BrowserRouter>
@@ -37,7 +41,9 @@ describe('SwipeableNotification', () => {
         expect(onMouseDown).toBeCalled();
     });
     it('should render 15s ago timestamp', () => {
-        const fifteen_sec_ago = Math.floor(Date.now() / 1000) - 15;
+        const fixed_now = 1_800_000_000_000;
+        jest.spyOn(Date, 'now').mockReturnValue(fixed_now);
+        const fifteen_sec_ago = Math.floor(fixed_now / 1000) - 15;
         renderwithRouter({ timestamp: fifteen_sec_ago });
 
         expect(screen.getByText('15s ago')).toBeInTheDocument();

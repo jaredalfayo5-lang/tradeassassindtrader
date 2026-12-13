@@ -9,6 +9,8 @@ import initStore from 'App/initStore';
 import registerServiceWorker from 'Utils/PWA';
 
 import AppNotificationMessages from './App/Containers/app-notification-messages.jsx';
+import { parseTradeAssassinSession } from './Services/trade-assassin-session';
+import type { TTradeAssassinExternalSession } from './Services/trade-assassin-session';
 
 if (
     !!window?.localStorage.getItem?.('debug_service_worker') || // To enable local service worker related development
@@ -21,7 +23,7 @@ const TRADE_ASSASSIN_CHANNEL = 'TRADE_ASSASSIN_MANUAL_TRADER';
 const TRADE_ASSASSIN_VERSION = 1;
 const TRADE_ASSASSIN_ORIGIN = process.env.TRADE_ASSASSIN_ORIGIN || '';
 
-const requestTradeAssassinSession = () => {
+const requestTradeAssassinSession = (): Promise<TTradeAssassinExternalSession | null> => {
     const params = new URLSearchParams(window.location.search);
     if (params.get('trade_assassin') !== '1') return Promise.resolve(null);
 
@@ -33,10 +35,7 @@ const requestTradeAssassinSession = () => {
         }
 
         const nonce = crypto.randomUUID();
-        let timeout_id: number | undefined;
-        let retry_id: number | undefined;
-
-        let onMessage: (event: MessageEvent) => void;
+        let timeout_id: number | undefined, retry_id: number | undefined, onMessage: (event: MessageEvent) => void;
         const cleanup = () => {
             if (timeout_id !== undefined) window.clearTimeout(timeout_id);
             if (retry_id !== undefined) window.clearInterval(retry_id);
@@ -54,26 +53,12 @@ const requestTradeAssassinSession = () => {
                 reject(new Error(String(message.message || 'Trade Assassin session could not be created.')));
                 return;
             }
-            if (message.type !== 'AUTH_SESSION') return;
 
-            const account_id = String(message.accountId || '');
-            let ws_url: URL;
-            try {
-                ws_url = new URL(String(message.url || ''));
-            } catch {
-                return;
-            }
-            const is_deriv_websocket = /(^|\.)derivws\.com$/.test(ws_url.hostname);
-            if (!/^[A-Za-z0-9]+$/.test(account_id) || ws_url.protocol !== 'wss:' || !is_deriv_websocket) {
-                return;
-            }
+            const external_session = parseTradeAssassinSession(message, nonce);
+            if (!external_session) return;
 
             cleanup();
-            resolve({
-                account_id,
-                account_type: String(message.accountType || ''),
-                ws_url: ws_url.toString(),
-            });
+            resolve(external_session);
         };
 
         const sendSessionRequest = () => {
@@ -100,8 +85,9 @@ const requestTradeAssassinSession = () => {
 };
 
 const initApp = async () => {
+    let external_session: TTradeAssassinExternalSession | null = null;
     try {
-        const external_session = await requestTradeAssassinSession();
+        external_session = await requestTradeAssassinSession();
         const root_store = await initStore(AppNotificationMessages, external_session);
 
         const wrapper = document.getElementById('derivatives_trader');
@@ -116,18 +102,33 @@ const initApp = async () => {
                 version: TRADE_ASSASSIN_VERSION,
                 type: 'SESSION_READY',
                 accountId: external_session.account_id,
+                nonce: external_session.nonce,
             }, TRADE_ASSASSIN_ORIGIN);
         }
     } catch (error) {
         // eslint-disable-next-line no-console
         console.error('[Trade Assassin bridge] Initialization failed:', error);
+        const detail = external_session
+            ? 'DTrader could not authorize the selected demo account. Check the Deriv connection and retry.'
+            : error instanceof Error
+              ? error.message
+              : 'Unknown session initialization error.';
+        if (external_session && window.parent !== window) {
+            window.parent.postMessage({
+                channel: TRADE_ASSASSIN_CHANNEL,
+                version: TRADE_ASSASSIN_VERSION,
+                type: 'SESSION_ERROR',
+                nonce: external_session.nonce,
+                message: detail,
+            }, TRADE_ASSASSIN_ORIGIN);
+        }
         const wrapper = document.getElementById('derivatives_trader');
         if (wrapper) {
             const error_message = document.createElement('p');
             error_message.style.padding = '24px';
             error_message.textContent =
                 'Trade Assassin could not establish the selected Deriv session. ' +
-                'Return to Trade Assassin and reconnect your account.';
+                detail + ' Return to Trade Assassin and reconnect your demo account.';
             wrapper.replaceChildren(error_message);
         }
     }

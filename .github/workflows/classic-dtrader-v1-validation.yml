@@ -1,0 +1,49 @@
+name: Classic DTrader V1 validation
+
+on:
+  push:
+    branches:
+      - feature/classic-dtrader-v1-current
+  pull_request:
+    branches:
+      - master
+    paths:
+      - 'packages/trader/src/**'
+      - 'packages/core/src/**'
+      - 'packages/components/src/**'
+      - 'packages/reports/src/**'
+      - 'package.json'
+      - 'package-lock.json'
+      - '.github/workflows/classic-dtrader-v1-validation.yml'
+
+permissions:
+  contents: read
+
+concurrency:
+  group: classic-dtrader-v1-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  build-and-test:
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - name: Check out source
+        uses: actions/checkout@v4
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 24.22.1
+          cache: npm
+
+      - name: Install locked dependencies
+        run: npm ci --strict-peer-deps
+
+      - name: Build Deriv workspaces
+        run: npm run build:all
+
+      - name: Run lint and test suite
+        run: npm run test:ci
+        env:
+          JEST_MAX_WORKERS: 2

@@ -342,12 +342,23 @@ export default class ClientStore extends BaseStore {
             localStorage.setItem('account_type', is_demo_account ? 'demo' : 'real');
             BinarySocket.setWSUrl(external_session.ws_url);
             BinarySocket.closeAndOpenNewConnection();
+            let balance_timeout_id;
             try {
-                await BinarySocket.wait('balance');
+                await Promise.race([
+                    BinarySocket.wait('balance'),
+                    new Promise((_, reject) => {
+                        balance_timeout_id = setTimeout(
+                            () => reject(new Error('Timed out waiting for the authenticated Deriv demo balance.')),
+                            25000
+                        );
+                    }),
+                ]);
             } catch (error) {
                 this.setExternalSession(false);
                 this.setIsLoggingIn(false);
                 throw error;
+            } finally {
+                if (balance_timeout_id) clearTimeout(balance_timeout_id);
             }
         } else if (getStoredToken()) {
             // Set is_logging_in to true while we wait for authorization
