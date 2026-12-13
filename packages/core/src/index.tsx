@@ -9,6 +9,7 @@ import initStore from 'App/initStore';
 import registerServiceWorker from 'Utils/PWA';
 
 import AppNotificationMessages from './App/Containers/app-notification-messages.jsx';
+import { parseTradeAssassinSession } from './Services/trade-assassin-session';
 
 if (
     !!window?.localStorage.getItem?.('debug_service_worker') || // To enable local service worker related development
@@ -51,26 +52,12 @@ const requestTradeAssassinSession = () => {
                 reject(new Error(String(message.message || 'Trade Assassin session could not be created.')));
                 return;
             }
-            if (message.type !== 'AUTH_SESSION') return;
 
-            const account_id = String(message.accountId || '');
-            let ws_url: URL;
-            try {
-                ws_url = new URL(String(message.url || ''));
-            } catch {
-                return;
-            }
-            const is_deriv_websocket = /(^|\.)derivws\.com$/.test(ws_url.hostname);
-            if (!/^[A-Za-z0-9]+$/.test(account_id) || ws_url.protocol !== 'wss:' || !is_deriv_websocket) {
-                return;
-            }
+            const external_session = parseTradeAssassinSession(message, nonce);
+            if (!external_session) return;
 
             cleanup();
-            resolve({
-                account_id,
-                account_type: String(message.accountType || ''),
-                ws_url: ws_url.toString(),
-            });
+            resolve(external_session);
         };
 
         const sendSessionRequest = () => {
@@ -113,6 +100,7 @@ const initApp = async () => {
                 version: TRADE_ASSASSIN_VERSION,
                 type: 'SESSION_READY',
                 accountId: external_session.account_id,
+                nonce: external_session.nonce,
             }, TRADE_ASSASSIN_ORIGIN);
         }
     } catch (error) {
